@@ -16,7 +16,7 @@ class UrlManagerController extends Controller
 {
 
     public function redirectToMainUrl($code){
-        $url = GenrateUrl::where('short_url',$code)->first();
+        $url = GenrateUrl::select('id','long_url')->where('short_url', $code)->first();
         if(!$url){
             abort(404);
         }
