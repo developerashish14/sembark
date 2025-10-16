@@ -28,23 +28,28 @@ class DashboardController extends Controller
         if ($request->isMethod('post')) {
 
             if($this->user->role == 'superadmin'){
-                $query = GenrateUrl::select('*');
+                $query = GenrateUrl::with('company:id,name')
+                    ->select('id','short_url','company_id','member_id','created_at');
             }elseif($this->user->role == 'admin'){
-                $query = GenrateUrl::select('*')->where('company_id',$this->user->company_id);
+                $query = GenrateUrl::with('company:id,name')
+                    ->select('id','short_url','company_id','member_id','created_at')
+                    ->where('company_id', $this->user->company_id);
             }elseif($this->user->role == 'member'){
-                $query = GenrateUrl::select('*')->where('member_id',$this->user->id);
+                $query = GenrateUrl::with('company:id,name')
+                    ->select('id','short_url','company_id','member_id','created_at')
+                    ->where('member_id', $this->user->id);
             }
 
             return Datatables::of($query)
                 ->addIndexColumn()
                 ->addColumn('company', function ($row) {
-                    return $row->company->name;
+                    return optional($row->company)->name;
                 })
                 ->addColumn('short_url', function ($row) {
                     return URL('semx/'.$row->short_url);
                 })
                 ->addColumn('created_at', function ($row){
-                    return Carbon::parse($row->created_at)->format('d M Y h:i A');
+                    return optional($row->created_at)->format('d M Y h:i A');
                 })
                 ->make(true);
 

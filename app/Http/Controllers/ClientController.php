@@ -37,23 +37,30 @@ class ClientController extends Controller
             abort(401);
         }
         if ($request->isMethod('post')) {
-            $query = Company::select('*');
+            // Eager-load aggregated counts to avoid N+1 in DataTables callbacks
+            $query = Company::withCount('users')
+                ->with(['getUrlcount' => function ($q) {
+                    $q->select('company_id')
+                        ->selectRaw('count(*) as total_genrated_url, sum(hits) as total_hit_url')
+                        ->groupBy('company_id');
+                }])
+                ->select('id','name','created_at');
             return Datatables::of($query)
                 ->addIndexColumn()
                 ->addColumn('name', function ($row) {
                     return  $row->name;
                 })
                 ->addColumn('users', function ($row) {
-                    return  $row->users->count();
+                    return  $row->users_count ?? 0;
                 })
                 ->addColumn('total_genrated_url', function ($row) {
-                    return  $row->getUrlcount->first() ? $row->getUrlcount->first()->total_genrated_url : 0;
+                    return optional($row->getUrlcount->first())->total_genrated_url ?? 0;
                 })
                 ->addColumn('total_hit_url', function ($row) {
-                    return $row->getUrlcount->first() ? $row->getUrlcount->first()->total_hit_url : 0;
+                    return optional($row->getUrlcount->first())->total_hit_url ?? 0;
                 })
                 ->addColumn('created_at', function ($row){
-                    return Carbon::parse($row->created_at)->format('d M Y h:i A');
+                    return optional($row->created_at)->format('d M Y h:i A');
                 })
                 ->make(true);
         }else{
